@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Local configuration and secrets: never commit
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+*.key
+key.json
+*credentials*.json
+*service-account*.json
+
+# Runtime output
+var/

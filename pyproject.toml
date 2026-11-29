@@ -1,0 +1,80 @@
+[project]
+name = "real-world-dataops"
+version = "0.1.0"
+description = "Release 1 demo: evidence-backed investigation and approval-gated remediation of one data-pipeline incident."
+readme = "README.md"
+requires-python = "==3.12.*"
+# Exact pins, reviewed and verified on 2026-11-29 (ADR-0011).
+# uv.lock and requirements/*.txt pin the full dependency tree with hashes.
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.163.0",
+    "google-genai==3.3.0",
+    "httpx==0.28.1",
+    "langgraph==1.2.22",
+    "langgraph-checkpoint==4.3.2",
+    "langgraph-checkpoint-postgres==3.2.1",
+    "psycopg[binary,pool]==3.3.9",
+    "pydantic==2.14.3",
+    "pydantic-settings==2.16.3",
+    "pyjwt[crypto]==2.15.1",
+    "sqlalchemy==2.1.8",
+    "structlog==26.1.0",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "uv==0.13.8",
+]
+
+[tool.uv]
+# Not an installable package: services run from src/ on PYTHONPATH, so there is
+# no build step and no unhashed build dependencies.
+package = false
+# Supply-chain cool-off: ignore releases from the 14 days before locking.
+exclude-newer = "2026-11-15T00:00:00Z"
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+    "docker: needs the Docker CLI, not running containers",
+    "stack: needs the core profile running",
+    "airflow: needs the pipelines profile running",
+    "live_llm: calls a real LLM API; never runs in CI",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "C4", "PT", "RUF", "N", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests: assert states expectations, fake credentials are fixtures, subprocess runs fixed tools.
+"tests/**" = ["S101", "S105", "S106", "S603"]
+# Scripts: command-line output, and subprocess calls with fixed argument lists.
+"scripts/**" = ["T20", "S603"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "tests", "scripts"]
+mypy_path = "src"
+plugins = ["pydantic.mypy"]

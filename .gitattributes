@@ -1,0 +1,4 @@
+# LF everywhere: files are read by Linux containers as well as Windows tools.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

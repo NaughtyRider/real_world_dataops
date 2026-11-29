@@ -1,0 +1,49 @@
+# Local stack (ADR-0001, ADR-0011). Every service sits behind a profile, so nothing
+# starts by default. Use scripts/stack.py: it creates .env with generated secrets and
+# refuses to run Airflow (pipelines) and a local LLM (llm-local) together.
+name: dataops
+
+services:
+  postgres:
+    # Databases platform, source_app and warehouse (ADR-0003); roles arrive on Day 2.
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    profiles: [core]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run python scripts/stack.py to create .env}
+    volumes:
+      # Postgres 18 images keep data in /var/lib/postgresql/18/docker under this volume.
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${PG_HOST_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=postgres --dbname=postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    image: dataops-app:dev
+    profiles: [core]
+    environment:
+      DATAOPS_APP_ENV: dev
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

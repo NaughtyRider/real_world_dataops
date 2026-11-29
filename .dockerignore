@@ -1,0 +1,6 @@
+# Allowlist: the image needs only the runtime lock and the source tree.
+# Everything else, including .env and .secrets/, stays out of the build context.
+*
+!requirements/app.txt
+!src
+**/__pycache__
