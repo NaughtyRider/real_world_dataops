@@ -57,8 +57,15 @@ Verified 2026-11-29, before committing the lock:
 - All four image digests and both Action commits were resolved from their registries.
 - `scripts/check.py`: ruff, mypy and 45 tests passed. The tests include Compose policy, digest and hash pinning, and git-ignore checks.
 
+Verified 2026-12-01, with Docker Desktop running (8 GB VM, 12 CPUs):
+- `scripts/stack.py up core --build` built `dataops-app:dev` from `requirements/app.txt` with `--require-hashes --only-binary=:all:` and brought Postgres and the API up healthy in 56 seconds, including image pulls.
+- The image holds 63 packages, matching the Linux install count above. It's 274 MB.
+- `GET /healthz` from the host returned 200.
+- Postgres reports 18.7, with its data directory at `/var/lib/postgresql/18/docker`.
+- The API container runs as uid 10001 with a read-only root filesystem, all capabilities dropped and `no-new-privileges`. Both ports bind to 127.0.0.1 only.
+- At idle, Postgres used 36 MiB and the API 40 MiB.
+
 To verify:
-- Day 1, once Docker Desktop is running: the app image builds from the hashed lock, and Postgres and the API start healthy.
 - Day 7: the live model check.
 
 Note: this laptop's Docker Desktop (Engine 27.1.1, Compose 2.29.1) is from 2024. It supports everything R1 uses; updating it is outside R1.
