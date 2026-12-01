@@ -21,6 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install locked dependencies
-        run: python -m pip install --require-hashes --only-binary=:all: -r requirements/dev.txt
+        # Quoted: an unquoted ":all: " would be parsed as a YAML key and break the file.
+        run: "python -m pip install --require-hashes --only-binary=:all: -r requirements/dev.txt"
       - name: Lint, types, tests and dependency audit
         run: python scripts/check.py --audit
